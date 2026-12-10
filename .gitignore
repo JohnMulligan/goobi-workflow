@@ -26,3 +26,20 @@ build/
 # Plugins
 hotswap-agent.properties
 /Goobi/
+
+# ROAD deployment
+.env
+.env.*
+!.env.example
+/road_customisations/
+/instance/
+/dumps/
+/goobi_config/
+/goobi_plugins/
+/goobi_rulesets/
+/goobi_logs/
+/goobi_dbdata/
+/hotfolder/
+/logs/
+/workflow/
+/db/

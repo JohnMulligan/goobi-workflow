@@ -1,0 +1,13 @@
+/metadata/
+/activemq/
+/tmp/
+*~
+.*~
+*backup*
+* copy*
+*.zip
+*.tgz
+*.tar.gz
+/config/Archive/
+/config/configfiles/
+*_[0-9][0-9]_[0-9][0-9]_[0-9][0-9].xml

@@ -13,7 +13,6 @@ services:
       DB_USER: goobi
       DB_PORT: 3306
       DB_PASSWORD: CHANGEME
-      PW_GOOBITESTUSER: CHANGEME
       # Set the path under which the workflow instance should be reachable from the browser (e.g. '/', '/workflow', ...)
       WORKFLOW_BASE_PATH: /workflow
       # Configure the goobi_config.properties using the schema GOOBI_<var_name>

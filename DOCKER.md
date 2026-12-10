@@ -29,10 +29,8 @@ Goobi workflow is now running and can get accessed through a web browser using t
 -------------|------------------------------------------------------------
  URL:        | <http://localhost:8080/workflow>                           
  Login:      | testadmin                                                  
- Password:   | ${PW_GOOBITESTUSER} (<i>value from docker-compose.yml</i>) 
 
-Alternative login names are `testscanning`, `testqc`, `testmetadata`,`testprojectmanagement` and `testimaging`. The
-password for all those accounts is also the value of PW_GOOBITESTUSER you specified in the docker-compose.yml file.
+Alternative login names are `testscanning`, `testqc`, `testmetadata`,`testprojectmanagement` and `testimaging`.
 
 ## Stop Goobi workflow and restart it later again
 

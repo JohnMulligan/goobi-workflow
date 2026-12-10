@@ -1,0 +1,53 @@
+---
+services:
+  workflow:
+    image: ${GOOBI_IMAGE:?set GOOBI_IMAGE in .env}
+    command: ["/bin/bash", "/road/preflight.sh"]
+    restart: unless-stopped
+    stop_grace_period: 2m
+    ports:
+      - "${GOOBI_BIND_ADDRESS:?set GOOBI_BIND_ADDRESS in .env}:${GOOBI_PORT:?set GOOBI_PORT in .env}:8080"
+    environment:
+      DB_HOST: ${DB_HOST:?set DB_HOST in .env}
+      DB_PORT: ${DB_PORT:?set DB_PORT in .env}
+      DB_NAME: ${DB_NAME:?set DB_NAME in .env}
+      DB_USER: ${DB_USER:?set DB_USER in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      ALLOW_DB_INIT: ${ALLOW_DB_INIT:-false}
+      WORKFLOW_BASE_PATH: ${WORKFLOW_BASE_PATH:?set WORKFLOW_BASE_PATH in .env}
+      WORKFLOW_UID: ${WORKFLOW_UID:?set WORKFLOW_UID in .env}
+      WORKFLOW_GID: ${WORKFLOW_GID:?set WORKFLOW_GID in .env}
+      UMASK: ${GOOBI_UMASK:?set GOOBI_UMASK in .env}
+      JAVA_OPTS: ${JAVA_OPTS:?set JAVA_OPTS in .env}
+      TZ: ${TZ:?set TZ in .env}
+    volumes:
+      - type: bind
+        source: ./road/preflight.sh
+        target: /road/preflight.sh
+        read_only: true
+      - type: bind
+        source: ${GOOBI_INSTANCE_DIR:?set GOOBI_INSTANCE_DIR in .env}
+        target: /opt/digiverso/goobi
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${GOOBI_METADATA_DIR:?set GOOBI_METADATA_DIR in .env}
+        target: /opt/digiverso/goobi/metadata
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${GOOBI_HOTFOLDER_DIR:?set GOOBI_HOTFOLDER_DIR in .env}
+        target: /opt/digiverso/viewer/hotfolder
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${GOOBI_LOG_DIR:?set GOOBI_LOG_DIR in .env}
+        target: /usr/local/tomcat/logs
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 3m

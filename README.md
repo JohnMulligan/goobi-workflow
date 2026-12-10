@@ -119,3 +119,7 @@ http://www.intranda.com/en/contact/
 If you are interested in more details you can find the release notes here at GitHub using the following url:
 
 https://github.com/intranda/goobi-workflow/releases
+
+## R.O.A.D. deployment
+
+The R.O.A.D. production instance runs from `docker-compose-road.yml`, configured through a local `.env` file (copy `.env.example`). File ownership and permissions on the server are set up as described in [road/permissions_install.md](road/permissions_install.md).
