@@ -73,7 +73,7 @@ report() {
   count=$(find "${dir}" "$@" -print | wc -l)
   echo "  ${label}: ${count}"
   if [[ "${count}" -gt 0 ]]; then
-    find "${dir}" "$@" -printf '    %u:%g %m %p\n' | head -n 5
+    find "${dir}" "$@" -printf '    %u:%g %m %p\n' | head -n 5 || true
   fi
 }
 

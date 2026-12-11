@@ -6,7 +6,7 @@ Run every block on the server, in order, in the same shell. Each block can be re
 
 ## 1. Set the variables
 
-Adjust the values, then paste the block. `ADMIN_USERS` and `MIDDLEMAN_USER` must be existing accounts.
+Replace every `/path/to/...` and the account names with the real values for the server, then paste the block. `ADMIN_USERS` must be existing accounts. `MIDDLEMAN_USER` is created in step 3 if it does not exist. `MIDDLEMAN_DIR` is the folder holding the ALTO middleman's `docker-compose.yml`.
 
 ```bash
 export GOOBI_UID=3000
@@ -15,7 +15,8 @@ export INSTANCE_DIR=/opt/digiverso/goobi
 export METADATA_DIR=/path/to/goobi/metadata
 export LOG_DIR=/opt/digiverso/logs
 export REPO_DIR=/path/to/goobi-workflow
-export MIDDLEMAN_USER=CHANGEME
+export MIDDLEMAN_USER=middleman
+export MIDDLEMAN_DIR=/path/to/alto-middleman
 export ADMIN_USERS="admin1 admin2"
 ```
 
@@ -26,19 +27,21 @@ Both `getent` commands must print nothing. If either prints a line, pick another
 ```bash
 getent passwd "$GOOBI_UID"
 getent group "$GOOBI_GID"
-id "$MIDDLEMAN_USER"
 findmnt -no SOURCE,FSTYPE,OPTIONS -T "$METADATA_DIR"
 ```
 
 If the metadata directory is on NFS or another network file system, ownership may have to be changed on the storage host instead, using the same numeric ids.
 
-## 3. Create the service account
+## 3. Create the service accounts
 
 ```bash
 getent group goobi >/dev/null || sudo groupadd --gid "$GOOBI_GID" goobi
 getent passwd goobi >/dev/null || sudo useradd --uid "$GOOBI_UID" --gid goobi \
   --no-create-home --home-dir "$INSTANCE_DIR" --shell /usr/sbin/nologin goobi
+getent passwd "$MIDDLEMAN_USER" >/dev/null || sudo useradd --system --no-create-home \
+  --shell /usr/sbin/nologin "$MIDDLEMAN_USER"
 id goobi
+id "$MIDDLEMAN_USER"
 ```
 
 ## 4. Add the middleman and the administrators to the group
@@ -109,26 +112,44 @@ Then confirm that every count is 0:
 sudo road/set_permissions.sh
 ```
 
-## 10. Make the middleman write group-writable files
+## 10. Run the middleman container as its own account
 
-The middleman keeps its own account, so the files it creates must stay writable for the `goobi` group. If it runs as a systemd service, replace `MIDDLEMAN_UNIT` with its unit name:
+The ALTO middleman runs in Docker from `$MIDDLEMAN_DIR`. Its compose file takes the account from `RUN_AS` in the `.env` file beside it and falls back to root when that is not set. A container ignores the host's group memberships, so `RUN_AS` combines the middleman's user id with the `goobi` group id.
 
-```bash
-sudo systemctl edit MIDDLEMAN_UNIT
-```
-
-Add these lines, save, then restart the unit:
-
-```ini
-[Service]
-UMask=0002
-```
+Stop the container and set `RUN_AS`:
 
 ```bash
-sudo systemctl restart MIDDLEMAN_UNIT
+cd "$MIDDLEMAN_DIR" && docker compose stop
+RUN_AS_VALUE="$(id -u "$MIDDLEMAN_USER"):$(getent group goobi | cut -d: -f3)"
+if grep -q '^RUN_AS=' .env; then
+  sed -i "s/^RUN_AS=.*/RUN_AS=$RUN_AS_VALUE/" .env
+else
+  echo "RUN_AS=$RUN_AS_VALUE" >> .env
+fi
+grep '^RUN_AS=' .env
+docker compose config | grep 'user:'
 ```
 
-If it is started another way, set `umask 0002` in its start script.
+Hand the middleman its own data folder, which holds its SQLite database and work files. This does not touch the Goobi directories:
+
+```bash
+sudo chown -R "$MIDDLEMAN_USER":goobi "$MIDDLEMAN_DIR/data"
+```
+
+Folders the middleman creates must stay writable for the `goobi` group, which needs a umask of `0002` inside the container. Compose has no setting for this, so it goes in the start command. Add this line to the `alto-middleman` service in `$MIDDLEMAN_DIR/docker-compose.yml`, at the same indentation as `user:`. It repeats the image's own start command, `python app.py`; if that changes in the middleman's `Dockerfile`, change it here too.
+
+```yaml
+    command: ["sh", "-c", "umask 0002 && exec python app.py"]
+```
+
+Start the container and check the account, the umask and write access to the metadata directory. The output must show the two ids from `RUN_AS`, `Umask: 0002` and `ok`:
+
+```bash
+cd "$MIDDLEMAN_DIR" && docker compose up -d
+docker compose exec alto-middleman sh -c "id && grep Umask /proc/1/status && touch '$METADATA_DIR/.perm_test_mm' && rm '$METADATA_DIR/.perm_test_mm' && echo ok"
+```
+
+If the container does not stay up, `docker compose logs alto-middleman` shows why.
 
 ## 11. Verify
 

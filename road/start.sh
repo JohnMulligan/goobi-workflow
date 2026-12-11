@@ -115,14 +115,14 @@ fi
 
 export MYSQL_PWD="${DB_PASSWORD}"
 db_query() {
-  mysql -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -Nse "$1" 2>&1
+  mysql -h "${DB_HOST}" -P "${DB_PORT}" -u "${DB_USER}" -Nse "$1" 2>/tmp/goobi_db_error
 }
 
 attempts=0
 until table_count=$(db_query "SELECT COUNT(*) FROM information_schema.tables WHERE TABLE_SCHEMA = '${DB_NAME}';"); do
   attempts=$((attempts + 1))
   if [[ "${attempts}" -ge 15 ]]; then
-    hold "Cannot query database ${DB_NAME} on ${DB_HOST}:${DB_PORT} as ${DB_USER}:" "${table_count}"
+    hold "Cannot query database ${DB_NAME} on ${DB_HOST}:${DB_PORT} as ${DB_USER}:" "$(cat /tmp/goobi_db_error)"
   fi
   sleep 4
 done
