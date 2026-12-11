@@ -2,7 +2,7 @@
 services:
   workflow:
     image: ${GOOBI_IMAGE:?set GOOBI_IMAGE in .env}
-    command: ["/bin/bash", "/road/preflight.sh"]
+    command: ["/bin/bash", "/road/start.sh"]
     restart: unless-stopped
     stop_grace_period: 2m
     ports:
@@ -22,8 +22,8 @@ services:
       TZ: ${TZ:?set TZ in .env}
     volumes:
       - type: bind
-        source: ./road/preflight.sh
-        target: /road/preflight.sh
+        source: ./road/start.sh
+        target: /road/start.sh
         read_only: true
       - type: bind
         source: ${GOOBI_INSTANCE_DIR:?set GOOBI_INSTANCE_DIR in .env}

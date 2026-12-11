@@ -69,28 +69,7 @@ sudo install -d -o goobi -g goobi -m 2775 \
 test -d "$METADATA_DIR" && echo "metadata directory found" || echo "ERROR: $METADATA_DIR does not exist"
 ```
 
-## 7. Set ownership
-
-Only entries with the wrong owner or group are touched, so repeating this is fast. The first run over the metadata tree can take a long time.
-
-```bash
-for d in "$INSTANCE_DIR" "$LOG_DIR" "$METADATA_DIR"; do
-  sudo find "$d" \( ! -user goobi -o ! -group goobi \) -exec chown -h goobi:goobi {} +
-done
-```
-
-## 8. Set modes
-
-Directories become `2775`. Files become readable and writable for owner and group and lose world write; execute bits are left as they are.
-
-```bash
-for d in "$INSTANCE_DIR" "$LOG_DIR" "$METADATA_DIR"; do
-  sudo find "$d" -type d ! -perm 2775 -exec chmod 2775 {} +
-  sudo find "$d" -type f \( ! -perm -u=rw,g=rw -o -perm -o=w \) -exec chmod ug+rw,o-w {} +
-done
-```
-
-## 9. Point the container at the account
+## 7. Point the container at the account
 
 ```bash
 cd "$REPO_DIR"
@@ -102,6 +81,33 @@ grep -E '^(WORKFLOW_UID|WORKFLOW_GID|GOOBI_UMASK|GOOBI_INSTANCE_DIR|GOOBI_METADA
 ```
 
 The three directory lines printed must match the paths from step 1.
+
+## 8. Report what ownership and modes would change
+
+`road/set_permissions.sh` is the only place where ownership and modes are changed in bulk. Nothing runs it automatically. It reads the account ids and the three directories from `.env`. Without `--apply` it changes nothing and only counts the entries that are wrong, with examples:
+
+```bash
+cd "$REPO_DIR" && sudo road/set_permissions.sh
+```
+
+## 9. Apply the changes
+
+Review the report first. The script asks for confirmation before it changes anything. It sets owner and group to the service account, directories to `2775`, and files to owner and group read/write without world write; execute bits are left as they are. The metadata tree can take a long time.
+
+One directory at a time:
+
+```bash
+cd "$REPO_DIR"
+sudo road/set_permissions.sh --apply instance
+sudo road/set_permissions.sh --apply logs
+sudo road/set_permissions.sh --apply metadata
+```
+
+Then confirm that every count is 0:
+
+```bash
+sudo road/set_permissions.sh
+```
 
 ## 10. Make the middleman write group-writable files
 
@@ -147,4 +153,4 @@ The test file `.perm_test` can be removed afterwards with `sudo rm "$METADATA_DI
 cd "$REPO_DIR" && docker compose up -d && docker compose logs -f workflow
 ```
 
-At start the container changes the owner of anything under the instance and metadata directories that does not yet belong to `WORKFLOW_UID`. After the steps above it finds nothing to change.
+Startup never changes ownership or modes on these directories. Before Tomcat starts, the container checks that the service account can read and write the instance, metadata and log directories. If it cannot, Goobi workflow does not start: the container stays up, reports as unhealthy, and the log lists each directory or file that failed. Correct them with steps 8 and 9, then run `docker compose restart workflow`.

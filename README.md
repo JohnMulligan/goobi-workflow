@@ -122,4 +122,4 @@ https://github.com/intranda/goobi-workflow/releases
 
 ## R.O.A.D. deployment
 
-The R.O.A.D. production instance runs from `docker-compose-road.yml`, configured through a local `.env` file (copy `.env.example`). File ownership and permissions on the server are set up as described in [road/permissions_install.md](road/permissions_install.md).
+The R.O.A.D. production instance runs from `docker-compose-road.yml`, configured through a local `.env` file (copy `.env.example`). File ownership and permissions on the server are set up as described in [road/permissions_install.md](road/permissions_install.md). The container starts through `road/start.sh` instead of the upstream startup script; the differences and the review procedure are in [road/startup.md](road/startup.md).
